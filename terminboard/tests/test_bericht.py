@@ -231,7 +231,15 @@ class TestStickAusloeser:
         berichte = stick / 'LHTPi-Berichte'
         assert len(list(berichte.glob('*.pdf'))) == 2
 
-    def test_zweiter_trigger_ueberschreibt(self, app, tmp_path):
+    def test_zweiter_trigger_ueberschreibt(self, app, tmp_path, monkeypatch):
+        import bericht
+
+        class FesterZeitpunkt(datetime):
+            @staticmethod
+            def now():
+                return datetime(2026, 11, 30, 12, 0)
+
+        monkeypatch.setattr(bericht, 'datetime', FesterZeitpunkt)
         from bericht import pruefe_stick_befehl, TRIGGER_NAME
         stick = tmp_path / 'stick'
         stick.mkdir()

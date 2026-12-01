@@ -13,7 +13,7 @@ def _modell3(pfad):
 
     ws = wb.create_sheet('Termine')
     ws.append(['Nr', 'Art', 'Typ', 'Betriebsmittel', 'Von', 'Bis', 'Info',
-               'Status', 'Betriebsmittel-ID'])
+               'Status', 'Betriebsmittel-ID', 'Ende offen'])
     ws.append(['T-001', 'Kalibrierung', 'Prüfstand', 'P03 NRA',
                '16.11.2026', '21.11.2026', 'Messkette', 'offen', 'BM-001'])
 
@@ -41,6 +41,21 @@ def test_modell3_liefert_termine_und_news(tmp_path):
     assert news['ende'] is None
 
 
+def test_offenes_enddatum_bleibt_in_der_anzeige_als_offen_markiert(tmp_path):
+    pfad = _modell3(tmp_path / 'offen.xlsx')
+    import openpyxl
+    wb = openpyxl.load_workbook(pfad)
+    ws = wb['Termine']
+    ws['F2'] = None
+    ws['J2'] = 'ja'
+    wb.save(pfad)
+
+    zeilen = parse_termin_xlsx(pfad)
+    termin = [z for z in zeilen if z['referenz']][0]
+    assert termin['ende'] is None
+    assert termin['ende_offen'] is True
+
+
 def test_ausfall_bleibt_ausfall_nicht_info(tmp_path):
     # Regression: 'Ausfall' darf nicht auf 'info' normalisiert werden – es ist
     # ein eigener Typ und wird später links als Termin geroutet.
@@ -52,7 +67,7 @@ def test_ausfall_bleibt_ausfall_nicht_info(tmp_path):
 
     ws = wb.create_sheet('Termine')
     ws.append(['Nr', 'Art', 'Typ', 'Betriebsmittel', 'Von', 'Bis', 'Info',
-               'Status', 'Betriebsmittel-ID'])
+               'Status', 'Betriebsmittel-ID', 'Ende offen'])
     ws.append(['T-001', 'Ausfall', 'Prüfstand', 'P03 NRA',
                '16.11.2026', '17.11.2026', 'Defekt', 'offen', 'BM-001'])
     pfad = str(tmp_path / 'ausfall.xlsx')

@@ -349,6 +349,9 @@ def test_board_html_nennt_ausfall_und_betriebsmittel():
     assert 'KALIBRIERUNG / WARTUNG / AUSFALL' in html
     assert '<th>Betriebsmittel</th>' in html
     assert '<th>Prüfstand</th>' not in html
+    assert "if(t.ende_offen)return false" in html
+    assert "text:'läuft'" in html
+    assert '– offen' in html
 
 
 def test_find_azubi_images(monkeypatch, tmp_path):

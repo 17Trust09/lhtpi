@@ -37,6 +37,10 @@ Wichtig für die tägliche Arbeit:
   Excel.
 - Der Status kennt nur `offen` und `abgeschlossen` (kein `storniert` mehr).
   `abgeschlossen` verschiebt die Zeile automatisch ins passende Archiv.
+- **Rückgabe/Ende unbekannt:** Im Blatt `Termine` `Bis` leer lassen und in
+  `Ende offen` den Wert `ja` wählen. Der Eintrag bleibt so lange sichtbar, bis
+  ein echtes `Bis`-Datum eingetragen wird. Das Datum hat automatisch Vorrang,
+  auch wenn in `Ende offen` noch `ja` steht.
 - Ein schreibgeschützter Stick verhindert den Import nicht; das Zurückschreiben
   (IDs, Archiv) wird gemeldet und später nachgeholt.
 - Vor Änderungen legt das Gerät eine `.bak`-Sicherung an.

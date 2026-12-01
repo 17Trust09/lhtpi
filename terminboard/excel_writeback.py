@@ -9,7 +9,8 @@ Fasst die Schreiboperationen des Geräts in **einer** atomaren Änderung zusamme
 Die ausgeblendete BM-ID-Spalte ``Termine!I`` / ``Archiv Termine!I`` wird
 **bewusst nicht** beschrieben: dort stehen INDEX/VERGLEICH-Formeln, die ein
 statischer Wert zerstören würde. Der Parser löst eine leere Formel-Zelle über
-Name/Typ auf, ein Schreibauftrag für Spalte I entfällt.
+Name/Typ auf, ein Schreibauftrag für Spalte I entfällt. Die sichtbare Spalte J
+(``Ende offen``) wird beim Archivieren unverändert mitkopiert.
 
 Ablauf: in eine temporäre Datei schreiben → neu laden und prüfen → erst dann
 atomar ersetzen. Vor dem Ersetzen entsteht ``<datei>.bak``; schlägt irgendetwas

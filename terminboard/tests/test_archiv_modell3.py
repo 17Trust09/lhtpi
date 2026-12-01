@@ -6,7 +6,7 @@ from openpyxl import Workbook, load_workbook
 from archiv import verschiebe_modell3, verschiebe_modell3_im_wb
 
 KOPF_T = ['Nr', 'Art', 'Typ', 'Betriebsmittel', 'Von', 'Bis', 'Info', 'Status',
-          'Betriebsmittel-ID']
+          'Betriebsmittel-ID', 'Ende offen']
 KOPF_N = ['Nr', 'Art', 'Titel', 'Von', 'Bis', 'Info', 'Status']
 
 
@@ -37,8 +37,9 @@ def _datei(pfad, termine, news=None, archiv_vorbelegt=True):
 
 
 def _t(nr='T-001', art='Kalibrierung', typ='Prüfstand', bm='P03 NRA',
-       von='16.11.2026', bis=None, info='x', status='offen', bm_id=None):
-    return [nr, art, typ, bm, von, bis, info, status, bm_id]
+       von='16.11.2026', bis=None, info='x', status='offen', bm_id=None,
+       ende_offen=None):
+    return [nr, art, typ, bm, von, bis, info, status, bm_id, ende_offen]
 
 
 def _n(nr='N-001', art='Audit', titel='Audit', von='16.11.2026', bis=None,
@@ -78,7 +79,7 @@ class TestVerschieben:
         assert wb['Archiv Termine'].cell(row=2, column=1).value == 'T-007'
 
     def test_exakte_schema_breite(self, tmp_path):
-        # Termine kopiert 9 Spalten (inkl. versteckter BM-ID), News 7 Spalten.
+        # Termine kopiert 10 Spalten (inkl. BM-ID und Ende-offen), News 7 Spalten.
         pfad = _datei(tmp_path / 't.xlsx', [
             _t(status='abgeschlossen', bm_id='BM-001')],
             news=[_n(status='abgeschlossen')])
@@ -86,9 +87,25 @@ class TestVerschieben:
         wb = load_workbook(pfad)
         zeile_t = [wb['Archiv Termine'].cell(row=2, column=c).value for c in range(1, 10)]
         assert zeile_t[8] == 'BM-001'
-        # Keine 10. Spalte (keine Legende).
-        assert wb['Archiv Termine'].max_column == 9
+        assert wb['Archiv Termine'].max_column == 10
         assert wb['Archiv News & Audits'].max_column == 7
+
+    def test_abgeschlossen_mit_offenem_enddatum_wird_noch_nicht_archiviert(self,
+                                                                          tmp_path):
+        pfad = _datei(tmp_path / 't.xlsx', [
+            _t(status='abgeschlossen', ende_offen='ja')])
+        ergebnis = verschiebe_modell3(pfad)
+        assert ergebnis['verschoben'] == []
+        wb = load_workbook(pfad)
+        assert wb['Termine'].cell(row=2, column=1).value == 'T-001'
+
+    def test_ungueltiger_bis_text_gilt_nicht_als_enddatum(self, tmp_path):
+        pfad = _datei(tmp_path / 't.xlsx', [
+            _t(status='abgeschlossen', bis='unbekannt', ende_offen='ja')])
+        ergebnis = verschiebe_modell3(pfad)
+        assert ergebnis['verschoben'] == []
+        wb = load_workbook(pfad)
+        assert wb['Termine'].cell(row=2, column=6).value == 'unbekannt'
 
     def test_vorausgefuellte_zeilen_werden_uebersprungen(self, tmp_path):
         pfad = _datei(tmp_path / 't.xlsx', [

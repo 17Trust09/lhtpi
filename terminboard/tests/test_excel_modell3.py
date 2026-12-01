@@ -21,7 +21,7 @@ def _modell2_auswahlname(eintrag):
 MODEL2_AUSWAHLEN = [_modell2_auswahlname(e) for e in MODEL2_PRUEFSTAENDE]
 
 KOPF_TERMINE = ['Nr', 'Art', 'Typ', 'Betriebsmittel', 'Von', 'Bis', 'Info',
-                'Status', 'Betriebsmittel-ID']
+                'Status', 'Betriebsmittel-ID', 'Ende offen']
 KOPF_NEWS = ['Nr', 'Art', 'Titel', 'Von', 'Bis', 'Info', 'Status']
 KOPF_BM = ['ID', 'Typ', 'Bezeichnung', 'Zusammenführen mit', 'Hinweis']
 KOPF_ZEITEN = ['Termin-Nr.', 'Von', 'Bis', 'Notiz']
@@ -162,6 +162,40 @@ class TestTermine:
         )
         daten = lies_datei(str(pfad))
         assert daten['termine'][0]['bis'] == datetime(2026, 11, 5, 23, 59)
+
+    def test_ende_offen_ohne_bis_bleibt_unbegrenzt(self, tmp_path):
+        pfad = self._datei(
+            tmp_path,
+            [['T-001', 'Ausfall', 'Konsole', 'TESTFUCHS KONSOLE 1',
+              '05.11.2026', None, 'Rückgabe unbekannt', 'offen', 'BM-001', 'ja']],
+            bm=[['BM-001', 'Konsole', 'TESTFUCHS KONSOLE 1', None, '']],
+        )
+        daten = lies_datei(str(pfad))
+        assert daten['fehler'] == []
+        assert daten['termine'][0]['bis'] is None
+        assert daten['termine'][0]['ende_offen'] is True
+
+    def test_eingetragenes_bis_beendet_offenen_termin_automatisch(self, tmp_path):
+        pfad = self._datei(
+            tmp_path,
+            [['T-001', 'Ausfall', 'Konsole', 'TESTFUCHS KONSOLE 1',
+              '05.11.2026', '12.11.2026', 'zurück', 'offen', 'BM-001', 'ja']],
+            bm=[['BM-001', 'Konsole', 'TESTFUCHS KONSOLE 1', None, '']],
+        )
+        daten = lies_datei(str(pfad))
+        assert daten['fehler'] == []
+        assert daten['termine'][0]['bis'] == datetime(2026, 11, 12, 23, 59)
+        assert daten['termine'][0]['ende_offen'] is False
+
+    def test_ungueltiger_ende_offen_wert_wird_gemeldet(self, tmp_path):
+        pfad = self._datei(
+            tmp_path,
+            [['T-001', 'Ausfall', 'Konsole', 'TESTFUCHS KONSOLE 1',
+              '05.11.2026', None, '', 'offen', 'BM-001', 'vielleicht']],
+            bm=[['BM-001', 'Konsole', 'TESTFUCHS KONSOLE 1', None, '']],
+        )
+        daten = lies_datei(str(pfad))
+        assert any('Ende offen' in f['grund'] for f in daten['fehler'])
 
     def test_ungueltige_nummer(self, tmp_path):
         pfad = self._datei(
@@ -422,6 +456,17 @@ class TestGenerator:
         wb = openpyxl.load_workbook(pfad)
         assert wb['Termine'].column_dimensions['I'].hidden is True
         assert wb['Archiv Termine'].column_dimensions['I'].hidden is True
+
+    def test_ende_offen_dropdown_ist_sichtbar(self, tmp_path):
+        pfad = str(tmp_path / 'termine_modell3.xlsx')
+        baue_vorlage(pfad)
+        wb = openpyxl.load_workbook(pfad)
+        assert wb['Termine']['J1'].value == 'Ende offen'
+        assert wb['Termine'].column_dimensions['J'].hidden is False
+        listen = {str(dv.sqref): dv.formula1
+                  for dv in wb['Termine'].data_validations.dataValidation}
+        assert any('J2:J501' in bereich and 'ja,nein' in formel
+                   for bereich, formel in listen.items())
 
     def test_template_parsen_leer(self, tmp_path):
         pfad = str(tmp_path / 'termine_modell3.xlsx')

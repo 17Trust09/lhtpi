@@ -38,7 +38,10 @@ Arbeitsablauf: **Betriebsmittel zuerst anlegen** (unten im Stammdatenblatt,
 dann in `Termine` per Dropdown wählen. Umbenennen/Typwechsel bei gleicher `ID`
 wirken rückwirkend auf Historie und Berichte; Zusammenführung über
 `Zusammenführen mit` = Ziel-`BM-NNN`. Status nur `offen`/`abgeschlossen`
-(kein `storniert`); `abgeschlossen` wandert automatisch ins Archiv.
+(kein `storniert`); `abgeschlossen` wandert automatisch ins Archiv. Ist ein
+Rückgabe-/Enddatum noch unbekannt, bleibt `Bis` leer und `Ende offen` wird auf
+`ja` gesetzt. Der Termin bleibt dann unbegrenzt sichtbar; ein später
+eingetragenes `Bis`-Datum beendet den offenen Zeitraum automatisch.
 
 Interne DB-Felder (`models.py`): `typ`, `titel`, `referenz`, `start`, `ende`,
 `text`. Die Web-Oberfläche dient der Anzeige und dem Abruf der Berichte – die

@@ -625,6 +625,12 @@ def importiere_modell3(daten, quelle='usb', dateiname=None, datei_hash=None):
         if not isinstance(von, datetime):
             report['fehler'].append({'nr': nr, 'grund': 'Von fehlt oder ungültig'})
             continue
+        if z.get('ende_offen') and status == 'abgeschlossen':
+            report['fehler'].append({
+                'nr': nr,
+                'grund': 'Termin mit offenem Enddatum kann noch nicht '
+                         'abgeschlossen werden'})
+            continue
         bm, fehler = _bm_aufloesen(typ, bm_name, z.get('betriebsmittel_id'))
         if bm is None:
             report['fehler'].append({'nr': nr, 'grund': fehler})

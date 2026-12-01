@@ -14,7 +14,7 @@ Regeln (für beide Modelle):
 * Schlaegt etwas fehl, bleibt die Datei unveraendert.
 
 Modell 2 verschiebt ``Termine`` → ``Archiv`` (7 Spalten A–G), Modell 3
-verschiebt ``Termine`` → ``Archiv Termine`` (9 Spalten A–I) und
+verschiebt ``Termine`` → ``Archiv Termine`` (10 Spalten A–J) und
 ``News & Audits`` → ``Archiv News & Audits`` (7 Spalten A–G).
 """
 import os
@@ -34,8 +34,10 @@ NEWS_BLATT_M3 = 'News & Audits'
 ARCHIV_NEWS_M3 = 'Archiv News & Audits'
 SPALTE_STATUS_M3 = 8         # H (Termine) / G (News)
 SPALTE_STATUS_NEWS = 7       # G
-SPALTEN_TERMINE_M3 = 9       # A-I (I = ausgeblendete Betriebsmittel-ID)
+SPALTEN_TERMINE_M3 = 10      # A-J (I = BM-ID, J = Ende offen)
 SPALTEN_NEWS = 7             # A-G
+SPALTE_BIS_M3 = 6            # F
+SPALTE_ENDE_OFFEN_M3 = 10    # J
 
 
 def _wert_gefuehlt(wert):
@@ -53,7 +55,7 @@ def _hat_inhalt(ws, zeile, spalten, spalte_nr):
 
 
 def _verschiebe_im_wb(wb, quelle, ziel, spalten, spalte_status, spalte_nr,
-                      trocken=False):
+                      trocken=False, spalte_bis=None, spalte_ende_offen=None):
     """Verschiebt abgeschlossene Zeilen eines Blatts ins Ziel-Blatt (in-memory).
 
     Kopiert genau ``spalten`` Spalten, überspringt vorausgefüllte Leerzeilen
@@ -85,6 +87,17 @@ def _verschiebe_im_wb(wb, quelle, ziel, spalten, spalte_status, spalte_nr,
         status = ws.cell(row=zeile, column=spalte_status).value
         if str(status or '').strip().lower() != 'abgeschlossen':
             continue
+        if spalte_bis and spalte_ende_offen:
+            bis = ws.cell(row=zeile, column=spalte_bis).value
+            ende_offen = ws.cell(row=zeile, column=spalte_ende_offen).value
+            # Dieselbe Semantik wie der Parser verwenden: Nicht-leerer Freitext
+            # ist noch kein gültiges Enddatum. Nur ein tatsächlich lesbares
+            # Datum beendet „Ende offen“ und erlaubt die Archivierung.
+            from excel_modell3 import _zu_datetime
+            hat_gueltiges_bis = _zu_datetime(bis, als_ende=True) is not None
+            if not hat_gueltiges_bis and \
+                    str(ende_offen or '').strip().lower() == 'ja':
+                continue
         nr = ws.cell(row=zeile, column=spalte_nr).value
         if not _wert_gefuehlt(nr) or str(nr).strip() in schon_archiviert:
             continue
@@ -185,7 +198,8 @@ def verschiebe_modell3_im_wb(wb, trocken=False):
     verschoben = []
     verschoben += _verschiebe_im_wb(
         wb, TERMINE_BLATT_M3, ARCHIV_TERMINE_M3, SPALTEN_TERMINE_M3,
-        SPALTE_STATUS_M3, SPALTE_NR, trocken=trocken)
+        SPALTE_STATUS_M3, SPALTE_NR, trocken=trocken,
+        spalte_bis=SPALTE_BIS_M3, spalte_ende_offen=SPALTE_ENDE_OFFEN_M3)
     verschoben += _verschiebe_im_wb(
         wb, NEWS_BLATT_M3, ARCHIV_NEWS_M3, SPALTEN_NEWS,
         SPALTE_STATUS_NEWS, SPALTE_NR, trocken=trocken)

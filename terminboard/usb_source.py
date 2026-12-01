@@ -228,6 +228,7 @@ def _parse_modell3(file_path):
             'referenz': zeile.get('betriebsmittel'),
             'start': zeile['von'].date(),
             'ende': zeile['bis'].date() if zeile.get('bis') else None,
+            'ende_offen': bool(zeile.get('ende_offen')),
             'text': None,
         })
     for zeile in daten.get('news') or []:

@@ -155,6 +155,15 @@ class TestStatusUndArt:
         assert report['neu'] == 0
         assert any('Titel fehlt' in f['grund'] for f in report['fehler'])
 
+    def test_offenes_enddatum_darf_noch_nicht_abgeschlossen_werden(self, app):
+        sync_betriebsmittel([_bm(typ='Konsole')])
+        termin = _t(art='Ausfall', typ='Konsole', status='abgeschlossen')
+        termin['bis'] = None
+        termin['ende_offen'] = True
+        report = importiere_modell3(_daten(termine=[termin]))
+        assert report['neu'] == 0
+        assert any('offenem Enddatum' in f['grund'] for f in report['fehler'])
+
 
 class TestStatistik:
     def test_gruppiert_nach_aktuellem_namen_mit_typ(self, app):

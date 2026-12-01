@@ -11,6 +11,7 @@ Aufruf:
 Blätter:
   * ``Termine``            – Nr | Art | Typ | Betriebsmittel | Von | Bis | Info
                              | Status | Betriebsmittel-ID (Spalte I, ausgeblendet)
+                             | Ende offen (Spalte J)
   * ``News & Audits``      – Nr | Art | Titel | Von | Bis | Info | Status
   * ``Betriebsmittel``     – ID | Typ | Bezeichnung | Zusammenführen mit | Hinweis
   * ``Zeiten``             – Termin-Nr. | Von | Bis | Notiz
@@ -45,6 +46,7 @@ ARTEN_TERMINE = ['Kalibrierung', 'Wartung', 'Ausfall']
 ARTEN_NEWS = ['Audit', 'Info']
 TYPEN = ['Prüfstand', 'Konsole']
 STATUS = ['offen', 'abgeschlossen']
+ENDE_OFFEN = ['ja', 'nein']
 
 # ── Stammdaten Betriebsmittel ────────────────────────────────────────────────
 # Prüfstände aus Modell 2 unverändert übernehmen (exakt gleiche Auswahlnamen),
@@ -103,7 +105,7 @@ def _speichern(wb, pfad):
     os.replace(tmp, pfad)
 
 KOPF_TERMINE = ['Nr', 'Art', 'Typ', 'Betriebsmittel', 'Von', 'Bis', 'Info',
-                'Status', 'Betriebsmittel-ID']
+                'Status', 'Betriebsmittel-ID', 'Ende offen']
 KOPF_NEWS = ['Nr', 'Art', 'Titel', 'Von', 'Bis', 'Info', 'Status']
 KOPF_BM = ['ID', 'Typ', 'Bezeichnung', 'Zusammenführen mit', 'Hinweis']
 KOPF_ZEITEN = ['Termin-Nr.', 'Von', 'Bis', 'Notiz']
@@ -196,7 +198,7 @@ def _schuetze(ws, spalten, nummer_gesperrt=True, bm_id_gesperrt=False):
 
 def _termin_schema(ws):
     """Spalten, Dropdowns und Schutz für ein Termine-Schema-Blatt."""
-    _kopf(ws, KOPF_TERMINE, [9, 14, 12, 26, 12, 12, 42, 14, 16])
+    _kopf(ws, KOPF_TERMINE, [9, 14, 12, 26, 12, 12, 42, 14, 16, 14])
     _nummerspalte(ws, 'T')
     ws.column_dimensions['I'].hidden = True
     _bm_id_formel(ws, 'D')
@@ -211,8 +213,12 @@ def _termin_schema(ws):
              'Betriebsmittel')
     _auswahl(ws, '"%s"' % ','.join(STATUS), 'H2:H%d' % (LETZTE_ZEILE + 1),
              'offen / abgeschlossen.', 'Status')
+    _auswahl(ws, '"%s"' % ','.join(ENDE_OFFEN), 'J2:J%d' % (LETZTE_ZEILE + 1),
+             '„ja“, wenn das Rückgabe-/Enddatum noch unbekannt ist. Ein später '
+             'eingetragenes Bis-Datum beendet den offenen Zeitraum automatisch.',
+             'Ende offen')
     _status_farben(ws, 'H')
-    _schuetze(ws, 9, nummer_gesperrt=True, bm_id_gesperrt=True)
+    _schuetze(ws, 10, nummer_gesperrt=True, bm_id_gesperrt=True)
 
 
 def _news_schema(ws):
@@ -245,6 +251,8 @@ def _anleitung(ws):
         ('text', 'G  Info            – kurze Beschreibung'),
         ('text', 'H  Status          – %s' % ' / '.join(STATUS)),
         ('text', 'I  Betriebsmittel-ID – ausgeblendet, wird automatisch ermittelt'),
+        ('text', 'J  Ende offen      – ja, wenn das End-/Rückgabedatum unbekannt ist'),
+        ('text', '                       Ein eingetragenes Bis-Datum hat immer Vorrang.'),
         ('leer', ''),
         ('kopf', 'Blatt „News & Audits“ – Ankündigungen und Audits'),
         ('text', 'A  Nr    – N-001 … N-500, bereits vorausgefüllt und gesperrt'),
@@ -420,6 +428,7 @@ def pruefe(pfad=VORLAGE):
         _pruefe_liste(wb[blatt], blatt, 'C', TYPEN, fehler)
         _pruefe_quelle(wb[blatt], blatt, 'D', 'BetriebsmittelNamen', fehler)
         _pruefe_liste(wb[blatt], blatt, 'H', STATUS, fehler)
+        _pruefe_liste(wb[blatt], blatt, 'J', ENDE_OFFEN, fehler)
     for blatt in ('News & Audits', 'Archiv News & Audits'):
         _pruefe_liste(wb[blatt], blatt, 'B', ARTEN_NEWS, fehler)
         _pruefe_liste(wb[blatt], blatt, 'G', STATUS, fehler)

@@ -48,6 +48,7 @@ def db_termin_to_dict(t):
         'referenz': t.referenz,
         'start': _iso(t.start),
         'ende': _iso(t.ende),
+        'ende_offen': False,
         'text': t.text,
     }
 
@@ -60,6 +61,7 @@ def usb_termin_to_dict(t, idx):
         'referenz': t['referenz'],
         'start': _iso(t['start']),
         'ende': _iso(t['ende']),
+        'ende_offen': bool(t.get('ende_offen')),
         'text': t['text'],
     }
 

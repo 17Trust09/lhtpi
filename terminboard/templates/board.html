@@ -90,6 +90,7 @@ function setHeader(){
 
 function isPast(t){
   const today=startOfToday();
+  if(t.ende_offen)return false;
   // Maßgeblich ist das Ende-Datum, sonst das Start-Datum:
   // abgelaufen = relevantes Datum liegt vor heute.
   const cutoff=t.ende||t.start;
@@ -101,6 +102,7 @@ function badgeFor(t){
   const today=startOfToday();
   const start=t.start?new Date(t.start+'T00:00:00'):null;
   const ende=t.ende?new Date(t.ende+'T00:00:00'):null;
+  if(t.ende_offen&&start&&start<=today)return{cls:'b-blue',text:'läuft'};
   if(start&&ende&&start<=today&&today<=ende)return{cls:'b-blue',text:'läuft'};
   if(start){
     const days=daysUntil(t.start);
@@ -116,7 +118,8 @@ function renderCal(cal){
   if(!cal.length){body.innerHTML='<tr><td colspan="4" class="empty">Keine anstehenden Kalibrierungen</td></tr>';return;}
   body.innerHTML=cal.map(t=>{
     const b=badgeFor(t);
-    const zt=t.ende?(fmtDate(t.start)+' – '+fmtDate(t.ende)):fmtDate(t.start);
+    const zt=t.ende_offen?(fmtDate(t.start)+' – offen'):
+      (t.ende?(fmtDate(t.start)+' – '+fmtDate(t.ende)):fmtDate(t.start));
     return '<tr><td class="ref">'+esc(t.referenz||'–')+'</td>'
       +'<td>'+esc(t.titel)+'</td>'
       +'<td class="muted">'+zt+'</td>'

@@ -4,6 +4,7 @@ Blätter (feste Spaltenanzahl je Schema):
 
   * ``Termine``            – Nr | Art | Typ | Betriebsmittel | Von | Bis | Info
                              | Status | Betriebsmittel-ID (ausgeblendet)
+                             | Ende offen
   * ``News & Audits``      – Nr | Art | Titel | Von | Bis | Info | Status
   * ``Betriebsmittel``     – ID | Typ | Bezeichnung | Zusammenführen mit | Hinweis
   * ``Zeiten``             – Termin-Nr. | Von | Bis | Notiz
@@ -20,7 +21,7 @@ Rückgabe von :func:`lies_datei` (immer ein Dict mit allen Schlüsseln)::
     {
         'termine': [ {
             'nr', 'art', 'typ', 'betriebsmittel', 'betriebsmittel_id',
-            'von', 'bis', 'info', 'status', 'excel_zeile'
+            'von', 'bis', 'ende_offen', 'info', 'status', 'excel_zeile'
         }, ... ],
         'news': [ {
             'nr', 'art', 'titel', 'von', 'bis', 'info', 'status', 'excel_zeile'
@@ -37,8 +38,11 @@ Rückgabe von :func:`lies_datei` (immer ein Dict mit allen Schlüsseln)::
     }
 
 Datumsverhalten wie Modell 2: ``Von`` ist Tagesbeginn, ``Bis`` ist Tagesende;
-ein leeres ``Bis`` bei Terminen bedeutet „endet am selben Tag". Bei News bleibt
-ein leeres ``Bis`` ``None`` (für Hinweise nicht relevant). ``betriebsmittel_id``
+ein leeres ``Bis`` bei Terminen bedeutet „endet am selben Tag". Ausnahme:
+``Ende offen = ja`` lässt ``bis`` auf ``None`` und damit den Termin unbegrenzt
+aktiv. Sobald ein echtes Bis-Datum eingetragen ist, hat es Vorrang und
+``ende_offen`` wird automatisch ``False``. Bei News bleibt ein leeres ``Bis``
+``None`` (für Hinweise nicht relevant). ``betriebsmittel_id``
 ist die ausgeblendete ID (bei einer per Formel ermittelten Zelle der von Excel
 gespeicherte Wert, sonst ``None``).
 
@@ -67,6 +71,7 @@ SPALTE_BIS = 5
 SPALTE_INFO = 6
 SPALTE_STATUS = 7
 SPALTE_BM_ID = 8
+SPALTE_ENDE_OFFEN = 9
 
 TAGESENDE = time(23, 59)
 
@@ -93,7 +98,7 @@ STATUS = {'offen', 'abgeschlossen'}
 
 # Nur diese Spalten gehören zu den Daten – rechts daneben darf nichts als
 # Datensatz gelesen werden (Legenden o. Ä.).
-SPALTEN_TERMINE = 9           # A–I (I = ausgeblendete Betriebsmittel-ID)
+SPALTEN_TERMINE = 10          # A–J (I = BM-ID, J = Ende offen)
 SPALTEN_NEWS = 7              # A–G
 SPALTEN_BM = 5                # A–E
 SPALTEN_ZEITEN = 4            # A–D
@@ -185,12 +190,13 @@ def lies_terminblatt(ws, bm_namen, bm_nach_id, blatt='Termine'):
         info = _text(zelle(SPALTE_INFO, row))
         status = _text(zelle(SPALTE_STATUS, row))
         bm_id = _text(zelle(SPALTE_BM_ID, row))
+        ende_offen_text = _text(zelle(SPALTE_ENDE_OFFEN, row)).lower()
         von_wert = _zu_datetime(zelle(SPALTE_VON, row))
         bis_wert = _zu_datetime(zelle(SPALTE_BIS, row), als_ende=True)
 
         # Nur die vorausgefüllte Nummer, sonst nichts → keine Zeile (Einladung
         # zum Ausfüllen, kein Termin).
-        if not any((art, typ, bm, info, status, bm_id)) and \
+        if not any((art, typ, bm, info, status, bm_id, ende_offen_text)) and \
                 von_wert is None and bis_wert is None:
             continue
 
@@ -205,7 +211,12 @@ def lies_terminblatt(ws, bm_namen, bm_nach_id, blatt='Termine'):
             fehler.append({'blatt': blatt, 'excel_zeile': index,
                            'grund': 'Von fehlt oder ist ungültig'})
             continue
-        if bis is None:
+        if ende_offen_text not in ('', 'ja', 'nein'):
+            fehler.append({'blatt': blatt, 'excel_zeile': index,
+                           'grund': 'Ungültiger Wert für Ende offen %r '
+                                    '(erlaubt: ja/nein)' % ende_offen_text})
+        ende_offen = ende_offen_text == 'ja' and bis is None
+        if bis is None and not ende_offen:
             bis = datetime.combine(von.date(), TAGESENDE)
 
         if art and art not in ARTEN_TERMINE:
@@ -253,6 +264,7 @@ def lies_terminblatt(ws, bm_namen, bm_nach_id, blatt='Termine'):
             'betriebsmittel_id': bm_id or None,
             'von': von,
             'bis': bis,
+            'ende_offen': ende_offen,
             'info': info,
             'status': status or 'offen',
             'excel_zeile': index,

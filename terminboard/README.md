@@ -120,6 +120,14 @@ beiden Archive.
 - Beim Status `abgeschlossen` verschiebt das Gerät die Zeile automatisch ins
   passende Archiv (`Archiv Termine` bzw. `Archiv News & Audits`). Die Nummer
   bleibt erhalten und wird nie wiederverwendet.
+- Ist das End- oder Rückgabedatum noch unbekannt, in `Termine` bei
+  **`Ende offen` = `ja`** wählen und `Bis` leer lassen. Der Eintrag bleibt dann
+  unbegrenzt auf dem Kiosk sichtbar. Sobald später ein echtes `Bis`-Datum
+  eingetragen wird, hat dieses automatisch Vorrang; `Ende offen` muss nicht
+  zwingend zurückgestellt werden. Ohne `Ende offen = ja` bleibt ein leeres
+  `Bis` wie bisher ein eintägiger Termin.
+- Ein Termin mit offenem Enddatum wird nicht archiviert und kann noch nicht als
+  abgeschlossen in die Ausfallstatistik übernommen werden.
 - `Zeiten` verweist ausschließlich auf `T-Nummern` (nicht auf News).
 
 ### Schreibgeschützter Stick und `.bak`-Wiederherstellung
